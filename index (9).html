@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leaf Disease Detection</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 24px; font-family: Arial, sans-serif;
+      background: #f2f7f1; color: #203326; text-align: center;
+    }
+    main {
+      max-width: 760px; margin: 0 auto; padding: 24px;
+      background: white; border-radius: 18px;
+      box-shadow: 0 8px 28px rgba(0,0,0,.08);
+    }
+    h1 { color: #24723b; margin-top: 0; }
+    p { line-height: 1.5; }
+    .section {
+      margin: 20px 0; padding: 18px; border: 1px solid #dce9dc;
+      border-radius: 12px; text-align: left;
+    }
+    label { display: block; font-weight: bold; margin: 12px 0 6px; }
+    input[type=file] { width: 100%; padding: 8px; }
+    button {
+      border: 0; border-radius: 9px; padding: 12px 18px; margin: 8px 5px;
+      background: #24723b; color: white; font-size: 16px; cursor: pointer;
+    }
+    button:disabled { background: #9aaa9d; cursor: not-allowed; }
+    video, canvas {
+      display: block; width: 100%; max-width: 440px; margin: 12px auto;
+      border-radius: 12px; background: #17251b;
+    }
+    #status { font-weight: bold; color: #365a3d; }
+    #result {
+      margin-top: 18px; padding: 18px; border-radius: 12px;
+      background: #edf6ed; font-size: 21px; font-weight: bold;
+    }
+    #details { font-size: 14px; font-weight: normal; margin-top: 10px; }
+    .hint { color: #5b6b5d; font-size: 14px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>🌿 Leaf Disease Detection</h1>
+  <p>Load your Teachable Machine image model, scan a leaf, and see the model's prediction.</p>
+
+  <div class="section">
+    <h2>Step 1: Load your model</h2>
+    <p class="hint">First extract your downloaded Teachable Machine ZIP file. Then select the model files below.</p>
+
+    <label for="modelFile">model.json</label>
+    <input id="modelFile" type="file" accept=".json,application/json">
+
+    <label for="metadataFile">metadata.json</label>
+    <input id="metadataFile" type="file" accept=".json,application/json">
+
+    <label for="weightsFiles">Weight file(s) (.bin)</label>
+    <input id="weightsFiles" type="file" accept=".bin" multiple>
+
+    <button id="loadBtn">Load Model</button>
+    <p id="status">Model not loaded yet.</p>
+  </div>
+
+  <div class="section">
+    <h2>Step 2: Scan a leaf</h2>
+    <video id="camera" autoplay playsinline muted></video>
+    <canvas id="photo" width="224" height="224" hidden></canvas>
+    <div style="text-align:center">
+      <button id="startBtn" disabled>Start Camera</button>
+      <button id="scanBtn" disabled>Scan Leaf</button>
+      <button id="stopBtn" disabled>Stop Camera</button>
+    </div>
+    <div id="result">Your result will appear here.</div>
+  </div>
+
+  <p class="hint">Tip: Keep the leaf clearly visible, use good lighting, and hold the camera steady.</p>
+</main>
+
+<script>
+  let model = null;
+  let labels = [];
+  let stream = null;
+
+  const modelInput = document.getElementById('modelFile');
+  const metadataInput = document.getElementById('metadataFile');
+  const weightsInput = document.getElementById('weightsFiles');
+  const statusText = document.getElementById('status');
+  const video = document.getElementById('camera');
+  const canvas = document.getElementById('photo');
+  const resultBox = document.getElementById('result');
+  const loadBtn = document.getElementById('loadBtn');
+  const startBtn = document.getElementById('startBtn');
+  const scanBtn = document.getElementById('scanBtn');
+  const stopBtn = document.getElementById('stopBtn');
+
+  loadBtn.addEventListener('click', async () => {
+    const modelFile = modelInput.files[0];
+    const metadataFile = metadataInput.files[0];
+    const weightFiles = Array.from(weightsInput.files);
+
+    if (!modelFile || !metadataFile || weightFiles.length === 0) {
+      statusText.textContent = 'Please select model.json, metadata.json, and all .bin weight files.';
+      return;
+    }
+
+    try {
+      loadBtn.disabled = true;
+      statusText.textContent = 'Loading model... please wait.';
+      const metadata = JSON.parse(await metadataFile.text());
+      labels = metadata.labels || metadata.classes || [];
+
+      // TensorFlow.js reads the selected model and weight files directly from the browser.
+      model = await tf.loadLayersModel(tf.io.browserFiles([modelFile, ...weightFiles]));
+
+      if (!labels.length) {
+        throw new Error('No class labels found in metadata.json.');
+      }
+
+      statusText.textContent = 'Model loaded successfully. Classes: ' + labels.join(', ');
+      startBtn.disabled = false;
+    } catch (error) {
+      console.error(error);
+      model = null;
+      statusText.textContent = 'Could not load model: ' + error.message +
+        ' Check that the files are from the same Teachable Machine export.';
+    } finally {
+      loadBtn.disabled = false;
+    }
+  });
+
+  startBtn.addEventListener('click', async () => {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } }, audio: false
+      });
+      video.srcObject = stream;
+      await video.play();
+      scanBtn.disabled = false;
+      stopBtn.disabled = false;
+      startBtn.disabled = true;
+      resultBox.textContent = 'Camera is ready. Point it at a leaf and press Scan Leaf.';
+    } catch (error) {
+      resultBox.textContent = 'Camera could not start. Allow camera permission and open this page on HTTPS or localhost.';
+    }
+  });
+
+  scanBtn.addEventListener('click', async () => {
+    if (!model || !video.videoWidth) return;
+    try {
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, 224, 224);
+
+      const prediction = tf.tidy(() => {
+        const image = tf.browser.fromPixels(canvas).toFloat();
+        const normalized = image.div(127.5).sub(1);
+        const batched = normalized.expandDims(0);
+        return model.predict(batched);
+      });
+
+      const output = Array.isArray(prediction) ? prediction[0] : prediction;
+      const scores = Array.from(await output.data());
+      if (Array.isArray(prediction)) prediction.forEach(t => t.dispose());
+      else prediction.dispose();
+
+      const bestIndex = scores.indexOf(Math.max(...scores));
+      const bestLabel = labels[bestIndex] || ('Class ' + (bestIndex + 1));
+      const confidence = (scores[bestIndex] * 100).toFixed(1);
+
+      resultBox.innerHTML = '<div>' + bestLabel + '</div><div id="details">Confidence: ' +
+        confidence + '%</div>';
+
+      // Optional bridge for MIT App Inventor WebViewer.
+      // App Inventor can read this message through WebViewString when supported.
+      const message = JSON.stringify({ label: bestLabel, confidence: Number(confidence) });
+      if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
+        window.AppInventor.setWebViewString(message);
+      }
+    } catch (error) {
+      console.error(error);
+      resultBox.textContent = 'Prediction failed: ' + error.message;
+    }
+  });
+
+  stopBtn.addEventListener('click', () => {
+    if (stream) stream.getTracks().forEach(track => track.stop());
+    stream = null;
+    video.srcObject = null;
+    startBtn.disabled = false;
+    scanBtn.disabled = true;
+    stopBtn.disabled = true;
+  });
+</script>
+</body>
+</html>
