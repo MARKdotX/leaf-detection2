@@ -1,197 +1,539 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Leaf Disease Detection</title>
-  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0; padding: 24px; font-family: Arial, sans-serif;
-      background: #f2f7f1; color: #203326; text-align: center;
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>LeafGuard AI | Plant Health Scanner</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    color: white;
+    min-height: 100vh;
+    background:
+        linear-gradient(120deg, rgba(2,20,12,.94), rgba(5,48,25,.76)),
+        url('https://images.unsplash.com/photo-1684836408516-23e7f2209d9c?auto=format&fit=crop&w=2000&q=85');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+}
+
+/* NAVBAR */
+
+nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 23px 7%;
+    border-bottom: 1px solid rgba(255,255,255,.13);
+    background: rgba(0,0,0,.15);
+    backdrop-filter: blur(15px);
+}
+
+.logo {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -1px;
+}
+
+.logo span {
+    color: #8cf5a2;
+}
+
+.nav-status {
+    background: rgba(100,255,140,.12);
+    border: 1px solid rgba(100,255,140,.35);
+    padding: 9px 16px;
+    border-radius: 30px;
+    font-size: 12px;
+    color: #a5ffb9;
+}
+
+/* HERO */
+
+.hero {
+    text-align: center;
+    padding: 65px 20px 35px;
+}
+
+.hero-tag {
+    display: inline-block;
+    padding: 9px 17px;
+    border: 1px solid rgba(130,255,160,.3);
+    background: rgba(60,180,90,.15);
+    border-radius: 30px;
+    color: #a5ffb9;
+    font-size: 12px;
+    letter-spacing: 2px;
+    margin-bottom: 22px;
+}
+
+.hero h1 {
+    font-size: clamp(34px, 5vw, 57px);
+    font-weight: 800;
+    letter-spacing: -2px;
+    margin-bottom: 17px;
+}
+
+.hero h1 span {
+    color: #8cf5a2;
+}
+
+.hero p {
+    color: #c3d9c9;
+    font-size: 15px;
+    line-height: 1.8;
+}
+
+/* MAIN LAYOUT */
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+    padding: 25px 22px 70px;
+}
+
+.dashboard {
+    display: grid;
+    grid-template-columns: 1.1fr .9fr;
+    gap: 24px;
+}
+
+/* GLASS CARDS */
+
+.card {
+    background: rgba(255,255,255,.09);
+    border: 1px solid rgba(255,255,255,.17);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border-radius: 23px;
+    padding: 28px;
+    box-shadow: 0 15px 50px rgba(0,0,0,.2);
+}
+
+.card-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.card-icon {
+    width: 43px;
+    height: 43px;
+    background: rgba(115,255,150,.15);
+    border-radius: 13px;
+    display: grid;
+    place-items: center;
+    font-size: 21px;
+}
+
+.card-heading h2 {
+    font-size: 18px;
+}
+
+.card-heading p {
+    color: #b1cbbb;
+    font-size: 11px;
+    margin-top: 5px;
+}
+
+/* CAMERA */
+
+.camera-frame {
+    background: rgba(0,0,0,.35);
+    border: 2px solid rgba(120,255,150,.3);
+    border-radius: 19px;
+    min-height: 310px;
+    padding: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+}
+
+#webcam {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+}
+
+#webcam canvas {
+    width: 100% !important;
+    max-width: 380px;
+    height: auto !important;
+    border-radius: 13px;
+}
+
+.camera-label {
+    color: #a6d8b3;
+    font-size: 12px;
+    text-align: center;
+    margin-top: 17px;
+}
+
+/* RESULT */
+
+.result-box {
+    text-align: center;
+    padding: 35px 15px;
+    background: rgba(0,0,0,.19);
+    border-radius: 18px;
+    border: 1px solid rgba(255,255,255,.1);
+}
+
+.leaf-icon {
+    font-size: 55px;
+    margin-bottom: 17px;
+}
+
+#result {
+    font-size: 25px;
+    font-weight: 800;
+    color: #9cffad;
+    overflow-wrap: anywhere;
+}
+
+.result-subtitle {
+    color: #b9d4c1;
+    font-size: 12px;
+    margin-top: 12px;
+}
+
+/* PREDICTIONS */
+
+.prediction-title {
+    font-size: 14px;
+    margin: 27px 0 17px;
+    color: #d8f5df;
+}
+
+.prediction-item {
+    margin-bottom: 18px;
+}
+
+.prediction-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 9px;
+}
+
+.prediction-info span:last-child {
+    color: #9cffad;
+    font-weight: 700;
+}
+
+.bar {
+    height: 9px;
+    background: rgba(255,255,255,.12);
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #27b75b, #a0ffae);
+    border-radius: 20px;
+    transition: width .4s ease;
+}
+
+/* STATUS */
+
+.status {
+    margin-top: 22px;
+    text-align: center;
+    color: #bce8c7;
+    font-size: 12px;
+}
+
+/* BOTTOM SECTION */
+
+.info-section {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-top: 25px;
+}
+
+.info-card {
+    background: rgba(255,255,255,.07);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 17px;
+    padding: 23px;
+}
+
+.info-card .emoji {
+    font-size: 27px;
+    margin-bottom: 13px;
+}
+
+.info-card h3 {
+    font-size: 14px;
+    margin-bottom: 9px;
+}
+
+.info-card p {
+    color: #bad0c0;
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+/* FOOTER */
+
+footer {
+    border-top: 1px solid rgba(255,255,255,.12);
+    text-align: center;
+    padding: 28px 15px;
+    color: #a6c5ae;
+    font-size: 12px;
+}
+
+@media(max-width: 750px) {
+    .dashboard {
+        grid-template-columns: 1fr;
     }
-    main {
-      max-width: 760px; margin: 0 auto; padding: 24px;
-      background: white; border-radius: 18px;
-      box-shadow: 0 8px 28px rgba(0,0,0,.08);
+
+    .info-section {
+        grid-template-columns: 1fr;
     }
-    h1 { color: #24723b; margin-top: 0; }
-    p { line-height: 1.5; }
-    .section {
-      margin: 20px 0; padding: 18px; border: 1px solid #dce9dc;
-      border-radius: 12px; text-align: left;
+
+    .hero {
+        padding-top: 45px;
     }
-    label { display: block; font-weight: bold; margin: 12px 0 6px; }
-    input[type=file] { width: 100%; padding: 8px; }
-    button {
-      border: 0; border-radius: 9px; padding: 12px 18px; margin: 8px 5px;
-      background: #24723b; color: white; font-size: 16px; cursor: pointer;
+
+    nav {
+        padding: 18px 5%;
     }
-    button:disabled { background: #9aaa9d; cursor: not-allowed; }
-    video, canvas {
-      display: block; width: 100%; max-width: 440px; margin: 12px auto;
-      border-radius: 12px; background: #17251b;
+
+    .card {
+        padding: 20px;
     }
-    #status { font-weight: bold; color: #365a3d; }
-    #result {
-      margin-top: 18px; padding: 18px; border-radius: 12px;
-      background: #edf6ed; font-size: 21px; font-weight: bold;
-    }
-    #details { font-size: 14px; font-weight: normal; margin-top: 10px; }
-    .hint { color: #5b6b5d; font-size: 14px; }
-  </style>
+}
+</style>
 </head>
+
 <body>
-<main>
-  <h1>🌿 Leaf Disease Detection</h1>
-  <p>Load your Teachable Machine image model, scan a leaf, and see the model's prediction.</p>
 
-  <div class="section">
-    <h2>Step 1: Load your model</h2>
-    <p class="hint">First extract your downloaded Teachable Machine ZIP file. Then select the model files below.</p>
+<nav>
+    <div class="logo">🌿 Leaf<span>Guard</span> AI</div>
+    <div class="nav-status">● AI SYSTEM</div>
+</nav>
 
-    <label for="modelFile">model.json</label>
-    <input id="modelFile" type="file" accept=".json,application/json">
+<section class="hero">
+    <div class="hero-tag">INTELLIGENT AGRICULTURE TECHNOLOGY</div>
 
-    <label for="metadataFile">metadata.json</label>
-    <input id="metadataFile" type="file" accept=".json,application/json">
+    <h1>Protect Your Plants<br>
+    With <span>Artificial Intelligence</span></h1>
 
-    <label for="weightsFiles">Weight file(s) (.bin)</label>
-    <input id="weightsFiles" type="file" accept=".bin" multiple>
+    <p>
+        Advanced AI-powered leaf analysis to identify plant diseases
+        <br>and help maintain healthier crops.
+    </p>
+</section>
 
-    <button id="loadBtn">Load Model</button>
-    <p id="status">Model not loaded yet.</p>
-  </div>
+<main class="container">
 
-  <div class="section">
-    <h2>Step 2: Scan a leaf</h2>
-    <video id="camera" autoplay playsinline muted></video>
-    <canvas id="photo" width="224" height="224" hidden></canvas>
-    <div style="text-align:center">
-      <button id="startBtn" disabled>Start Camera</button>
-      <button id="scanBtn" disabled>Scan Leaf</button>
-      <button id="stopBtn" disabled>Stop Camera</button>
+    <div class="dashboard">
+
+        <!-- CAMERA CARD -->
+
+        <section class="card">
+
+            <div class="card-heading">
+                <div class="card-icon">📷</div>
+                <div>
+                    <h2>Live Leaf Scanner</h2>
+                    <p>Real-time camera detection</p>
+                </div>
+            </div>
+
+            <div class="camera-frame">
+                <div id="webcam"></div>
+            </div>
+
+            <div class="camera-label">
+                Position a leaf in front of your camera
+            </div>
+
+            <div class="status" id="status">
+                Initializing AI model...
+            </div>
+
+        </section>
+
+        <!-- RESULT CARD -->
+
+        <section class="card">
+
+            <div class="card-heading">
+                <div class="card-icon">🧬</div>
+                <div>
+                    <h2>AI Analysis</h2>
+                    <p>Plant health detection results</p>
+                </div>
+            </div>
+
+            <div class="result-box">
+
+                <div class="leaf-icon">🌱</div>
+
+                <div id="result">Loading...</div>
+
+                <div class="result-subtitle">
+                    Detected classification and confidence
+                </div>
+
+            </div>
+
+            <h3 class="prediction-title">
+                CLASSIFICATION PROBABILITY
+            </h3>
+
+            <div id="predictions"></div>
+
+        </section>
+
     </div>
-    <div id="result">Your result will appear here.</div>
-  </div>
 
-  <p class="hint">Tip: Keep the leaf clearly visible, use good lighting, and hold the camera steady.</p>
+    <!-- INFORMATION CARDS -->
+
+    <div class="info-section">
+
+        <div class="info-card">
+            <div class="emoji">🌿</div>
+            <h3>Smart Detection</h3>
+            <p>AI analyzes the visual features of leaves to classify plant conditions.</p>
+        </div>
+
+        <div class="info-card">
+            <div class="emoji">⚡</div>
+            <h3>Real-Time Analysis</h3>
+            <p>Get continuous predictions using your live camera feed.</p>
+        </div>
+
+        <div class="info-card">
+            <div class="emoji">🌍</div>
+            <h3>Smart Agriculture</h3>
+            <p>Technology designed to support better plant health monitoring.</p>
+        </div>
+
+    </div>
+
 </main>
 
+<footer>
+    © 2026 LeafGuard AI | Smart Agriculture & Plant Health Monitoring
+</footer>
+
 <script>
-  let model = null;
-  let labels = [];
-  let stream = null;
 
-  const modelInput = document.getElementById('modelFile');
-  const metadataInput = document.getElementById('metadataFile');
-  const weightsInput = document.getElementById('weightsFiles');
-  const statusText = document.getElementById('status');
-  const video = document.getElementById('camera');
-  const canvas = document.getElementById('photo');
-  const resultBox = document.getElementById('result');
-  const loadBtn = document.getElementById('loadBtn');
-  const startBtn = document.getElementById('startBtn');
-  const scanBtn = document.getElementById('scanBtn');
-  const stopBtn = document.getElementById('stopBtn');
+const MODEL_URL = "./";
 
-  loadBtn.addEventListener('click', async () => {
-    const modelFile = modelInput.files[0];
-    const metadataFile = metadataInput.files[0];
-    const weightFiles = Array.from(weightsInput.files);
+let model;
+let webcam;
+let running = false;
 
-    if (!modelFile || !metadataFile || weightFiles.length === 0) {
-      statusText.textContent = 'Please select model.json, metadata.json, and all .bin weight files.';
-      return;
-    }
+async function start() {
 
-    try {
-      loadBtn.disabled = true;
-      statusText.textContent = 'Loading model... please wait.';
-      const metadata = JSON.parse(await metadataFile.text());
-      labels = metadata.labels || metadata.classes || [];
+    document.getElementById("status").innerText =
+        "⏳ Loading your AI model...";
 
-      // TensorFlow.js reads the selected model and weight files directly from the browser.
-      model = await tf.loadLayersModel(tf.io.browserFiles([modelFile, ...weightFiles]));
+    model = await tmImage.load(
+        MODEL_URL + "model.json",
+        MODEL_URL + "metadata.json"
+    );
 
-      if (!labels.length) {
-        throw new Error('No class labels found in metadata.json.');
-      }
+    webcam = new tmImage.Webcam(380, 380, true);
 
-      statusText.textContent = 'Model loaded successfully. Classes: ' + labels.join(', ');
-      startBtn.disabled = false;
-    } catch (error) {
-      console.error(error);
-      model = null;
-      statusText.textContent = 'Could not load model: ' + error.message +
-        ' Check that the files are from the same Teachable Machine export.';
-    } finally {
-      loadBtn.disabled = false;
-    }
-  });
+    await webcam.setup();
+    await webcam.play();
 
-  startBtn.addEventListener('click', async () => {
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' } }, audio: false
-      });
-      video.srcObject = stream;
-      await video.play();
-      scanBtn.disabled = false;
-      stopBtn.disabled = false;
-      startBtn.disabled = true;
-      resultBox.textContent = 'Camera is ready. Point it at a leaf and press Scan Leaf.';
-    } catch (error) {
-      resultBox.textContent = 'Camera could not start. Allow camera permission and open this page on HTTPS or localhost.';
-    }
-  });
+    document.getElementById("webcam")
+        .appendChild(webcam.canvas);
 
-  scanBtn.addEventListener('click', async () => {
-    if (!model || !video.videoWidth) return;
-    try {
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(video, 0, 0, 224, 224);
+    document.getElementById("status").innerText =
+        "🟢 AI Model Active | Camera Connected";
 
-      const prediction = tf.tidy(() => {
-        const image = tf.browser.fromPixels(canvas).toFloat();
-        const normalized = image.div(127.5).sub(1);
-        const batched = normalized.expandDims(0);
-        return model.predict(batched);
-      });
+    running = true;
 
-      const output = Array.isArray(prediction) ? prediction[0] : prediction;
-      const scores = Array.from(await output.data());
-      if (Array.isArray(prediction)) prediction.forEach(t => t.dispose());
-      else prediction.dispose();
+    window.requestAnimationFrame(loop);
+}
 
-      const bestIndex = scores.indexOf(Math.max(...scores));
-      const bestLabel = labels[bestIndex] || ('Class ' + (bestIndex + 1));
-      const confidence = (scores[bestIndex] * 100).toFixed(1);
+async function loop() {
 
-      resultBox.innerHTML = '<div>' + bestLabel + '</div><div id="details">Confidence: ' +
-        confidence + '%</div>';
+    if (!running) return;
 
-      // Optional bridge for MIT App Inventor WebViewer.
-      // App Inventor can read this message through WebViewString when supported.
-      const message = JSON.stringify({ label: bestLabel, confidence: Number(confidence) });
-      if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
-        window.AppInventor.setWebViewString(message);
-      }
-    } catch (error) {
-      console.error(error);
-      resultBox.textContent = 'Prediction failed: ' + error.message;
-    }
-  });
+    webcam.update();
 
-  stopBtn.addEventListener('click', () => {
-    if (stream) stream.getTracks().forEach(track => track.stop());
-    stream = null;
-    video.srcObject = null;
-    startBtn.disabled = false;
-    scanBtn.disabled = true;
-    stopBtn.disabled = true;
-  });
+    const predictions = await model.predict(webcam.canvas);
+
+    let best = predictions.reduce((a, b) =>
+        a.probability > b.probability ? a : b
+    );
+
+    document.getElementById("result").innerText =
+        best.className;
+
+    let html = "";
+
+    predictions.forEach(p => {
+
+        let percentage =
+            (p.probability * 100).toFixed(1);
+
+        html += `
+            <div class="prediction-item">
+
+                <div class="prediction-info">
+                    <span>${p.className}</span>
+                    <span>${percentage}%</span>
+                </div>
+
+                <div class="bar">
+                    <div class="bar-fill"
+                    style="width:${percentage}%">
+                    </div>
+                </div>
+
+            </div>
+        `;
+
+    });
+
+    document.getElementById("predictions").innerHTML = html;
+
+    window.requestAnimationFrame(loop);
+}
+
+start().catch(error => {
+
+    document.getElementById("status").innerText =
+        "❌ Model Error: " + error.message;
+
+    document.getElementById("result").innerText =
+        "Unable to load model";
+
+    console.error(error);
+
+});
+
 </script>
+
 </body>
 </html>
