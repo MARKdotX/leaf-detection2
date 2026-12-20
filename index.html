@@ -1,465 +1,179 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>LeafGuard AI | Plant Health Scanner</title>
+<title>LeafGuard AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
 
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
 
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
 <style>
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
-    font-family: 'Inter', sans-serif;
+    margin: 0;
+    font-family: Arial, sans-serif;
     color: white;
-    min-height: 100vh;
     background:
-        linear-gradient(120deg, rgba(2,20,12,.94), rgba(5,48,25,.76)),
-        url('https://images.unsplash.com/photo-1684836408516-23e7f2209d9c?auto=format&fit=crop&w=2000&q=85');
+    linear-gradient(120deg,rgba(0,25,12,.92),rgba(0,65,30,.75)),
+    url("https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=1600");
     background-size: cover;
     background-position: center;
     background-attachment: fixed;
+    min-height: 100vh;
 }
 
-/* NAVBAR */
-
-nav {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 23px 7%;
-    border-bottom: 1px solid rgba(255,255,255,.13);
-    background: rgba(0,0,0,.15);
-    backdrop-filter: blur(15px);
+header {
+    padding: 25px 8%;
+    background: rgba(0,0,0,.3);
+    border-bottom: 1px solid #ffffff30;
+    font-size: 25px;
+    font-weight: bold;
 }
 
-.logo {
-    font-size: 24px;
-    font-weight: 800;
-    letter-spacing: -1px;
+header span { color: #8bff9e; }
+
+main {
+    max-width: 1000px;
+    margin: 55px auto;
+    padding: 20px;
 }
 
-.logo span {
-    color: #8cf5a2;
-}
-
-.nav-status {
-    background: rgba(100,255,140,.12);
-    border: 1px solid rgba(100,255,140,.35);
-    padding: 9px 16px;
-    border-radius: 30px;
-    font-size: 12px;
-    color: #a5ffb9;
-}
-
-/* HERO */
-
-.hero {
+h1 {
     text-align: center;
-    padding: 65px 20px 35px;
+    font-size: 42px;
 }
 
-.hero-tag {
-    display: inline-block;
-    padding: 9px 17px;
-    border: 1px solid rgba(130,255,160,.3);
-    background: rgba(60,180,90,.15);
-    border-radius: 30px;
-    color: #a5ffb9;
-    font-size: 12px;
-    letter-spacing: 2px;
-    margin-bottom: 22px;
+.intro {
+    text-align: center;
+    color: #c9e6d0;
+    margin-bottom: 40px;
 }
 
-.hero h1 {
-    font-size: clamp(34px, 5vw, 57px);
-    font-weight: 800;
-    letter-spacing: -2px;
-    margin-bottom: 17px;
-}
-
-.hero h1 span {
-    color: #8cf5a2;
-}
-
-.hero p {
-    color: #c3d9c9;
-    font-size: 15px;
-    line-height: 1.8;
-}
-
-/* MAIN LAYOUT */
-
-.container {
-    max-width: 1100px;
-    margin: auto;
-    padding: 25px 22px 70px;
-}
-
-.dashboard {
+.grid {
     display: grid;
-    grid-template-columns: 1.1fr .9fr;
-    gap: 24px;
+    grid-template-columns: 1fr 1fr;
+    gap: 25px;
 }
-
-/* GLASS CARDS */
 
 .card {
-    background: rgba(255,255,255,.09);
-    border: 1px solid rgba(255,255,255,.17);
-    backdrop-filter: blur(22px);
-    -webkit-backdrop-filter: blur(22px);
-    border-radius: 23px;
-    padding: 28px;
-    box-shadow: 0 15px 50px rgba(0,0,0,.2);
+    padding: 30px;
+    border-radius: 22px;
+    background: rgba(255,255,255,.11);
+    border: 1px solid #ffffff35;
+    backdrop-filter: blur(18px);
+    box-shadow: 0 15px 40px #0003;
 }
 
-.card-heading {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 24px;
-}
-
-.card-icon {
-    width: 43px;
-    height: 43px;
-    background: rgba(115,255,150,.15);
-    border-radius: 13px;
-    display: grid;
-    place-items: center;
-    font-size: 21px;
-}
-
-.card-heading h2 {
-    font-size: 18px;
-}
-
-.card-heading p {
-    color: #b1cbbb;
-    font-size: 11px;
-    margin-top: 5px;
-}
-
-/* CAMERA */
-
-.camera-frame {
-    background: rgba(0,0,0,.35);
-    border: 2px solid rgba(120,255,150,.3);
-    border-radius: 19px;
-    min-height: 310px;
-    padding: 10px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    position: relative;
-    overflow: hidden;
-}
+.card h2 { color: #a3ffb1; }
 
 #webcam {
     display: flex;
     justify-content: center;
-    align-items: center;
-    width: 100%;
+    margin-top: 20px;
 }
 
-#webcam canvas {
-    width: 100% !important;
-    max-width: 380px;
-    height: auto !important;
-    border-radius: 13px;
-}
-
-.camera-label {
-    color: #a6d8b3;
-    font-size: 12px;
-    text-align: center;
-    margin-top: 17px;
-}
-
-/* RESULT */
-
-.result-box {
-    text-align: center;
-    padding: 35px 15px;
-    background: rgba(0,0,0,.19);
-    border-radius: 18px;
-    border: 1px solid rgba(255,255,255,.1);
-}
-
-.leaf-icon {
-    font-size: 55px;
-    margin-bottom: 17px;
+canvas {
+    max-width: 100%;
+    border-radius: 15px;
+    border: 3px solid #7cff94;
 }
 
 #result {
-    font-size: 25px;
-    font-weight: 800;
-    color: #9cffad;
+    font-size: 27px;
+    font-weight: bold;
+    text-align: center;
+    color: #9affaa;
+    padding: 35px 10px;
     overflow-wrap: anywhere;
 }
 
-.result-subtitle {
-    color: #b9d4c1;
-    font-size: 12px;
-    margin-top: 12px;
-}
-
-/* PREDICTIONS */
-
-.prediction-title {
-    font-size: 14px;
-    margin: 27px 0 17px;
-    color: #d8f5df;
-}
-
-.prediction-item {
-    margin-bottom: 18px;
+.prediction {
+    margin: 18px 0;
 }
 
 .prediction-info {
     display: flex;
     justify-content: space-between;
-    font-size: 12px;
-    margin-bottom: 9px;
-}
-
-.prediction-info span:last-child {
-    color: #9cffad;
-    font-weight: 700;
+    margin-bottom: 8px;
 }
 
 .bar {
+    background: #ffffff30;
     height: 9px;
-    background: rgba(255,255,255,.12);
     border-radius: 20px;
     overflow: hidden;
 }
 
-.bar-fill {
+.fill {
     height: 100%;
-    background: linear-gradient(90deg, #27b75b, #a0ffae);
+    background: linear-gradient(90deg,#21bd60,#a4ffad);
     border-radius: 20px;
-    transition: width .4s ease;
 }
 
-/* STATUS */
-
-.status {
-    margin-top: 22px;
+#status {
     text-align: center;
-    color: #bce8c7;
-    font-size: 12px;
+    color: #baffc8;
+    margin-top: 20px;
 }
-
-/* BOTTOM SECTION */
-
-.info-section {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 18px;
-    margin-top: 25px;
-}
-
-.info-card {
-    background: rgba(255,255,255,.07);
-    border: 1px solid rgba(255,255,255,.12);
-    border-radius: 17px;
-    padding: 23px;
-}
-
-.info-card .emoji {
-    font-size: 27px;
-    margin-bottom: 13px;
-}
-
-.info-card h3 {
-    font-size: 14px;
-    margin-bottom: 9px;
-}
-
-.info-card p {
-    color: #bad0c0;
-    font-size: 11px;
-    line-height: 1.7;
-}
-
-/* FOOTER */
 
 footer {
-    border-top: 1px solid rgba(255,255,255,.12);
     text-align: center;
-    padding: 28px 15px;
-    color: #a6c5ae;
-    font-size: 12px;
+    padding: 25px;
+    color: #c9e6d0;
 }
 
-@media(max-width: 750px) {
-    .dashboard {
-        grid-template-columns: 1fr;
-    }
-
-    .info-section {
-        grid-template-columns: 1fr;
-    }
-
-    .hero {
-        padding-top: 45px;
-    }
-
-    nav {
-        padding: 18px 5%;
-    }
-
-    .card {
-        padding: 20px;
-    }
+@media(max-width:700px) {
+    .grid { grid-template-columns: 1fr; }
+    h1 { font-size: 30px; }
 }
 </style>
 </head>
 
 <body>
 
-<nav>
-    <div class="logo">🌿 Leaf<span>Guard</span> AI</div>
-    <div class="nav-status">● AI SYSTEM</div>
-</nav>
+<header>🌿 Leaf<span>Guard</span> AI</header>
 
-<section class="hero">
-    <div class="hero-tag">INTELLIGENT AGRICULTURE TECHNOLOGY</div>
+<main>
 
-    <h1>Protect Your Plants<br>
-    With <span>Artificial Intelligence</span></h1>
+<h1>AI Plant Disease Detection</h1>
 
-    <p>
-        Advanced AI-powered leaf analysis to identify plant diseases
-        <br>and help maintain healthier crops.
-    </p>
-</section>
+<p class="intro">
+Smart technology for healthier plants and smarter farming.
+</p>
 
-<main class="container">
+<div class="grid">
 
-    <div class="dashboard">
+<div class="card">
+<h2>📷 Live Leaf Scanner</h2>
+<div id="webcam"></div>
+<p id="status">Connecting to AI model...</p>
+</div>
 
-        <!-- CAMERA CARD -->
+<div class="card">
+<h2>🔬 Detection Results</h2>
+<div id="result">Loading...</div>
+<h3>Classification Details</h3>
+<div id="predictions"></div>
+</div>
 
-        <section class="card">
-
-            <div class="card-heading">
-                <div class="card-icon">📷</div>
-                <div>
-                    <h2>Live Leaf Scanner</h2>
-                    <p>Real-time camera detection</p>
-                </div>
-            </div>
-
-            <div class="camera-frame">
-                <div id="webcam"></div>
-            </div>
-
-            <div class="camera-label">
-                Position a leaf in front of your camera
-            </div>
-
-            <div class="status" id="status">
-                Initializing AI model...
-            </div>
-
-        </section>
-
-        <!-- RESULT CARD -->
-
-        <section class="card">
-
-            <div class="card-heading">
-                <div class="card-icon">🧬</div>
-                <div>
-                    <h2>AI Analysis</h2>
-                    <p>Plant health detection results</p>
-                </div>
-            </div>
-
-            <div class="result-box">
-
-                <div class="leaf-icon">🌱</div>
-
-                <div id="result">Loading...</div>
-
-                <div class="result-subtitle">
-                    Detected classification and confidence
-                </div>
-
-            </div>
-
-            <h3 class="prediction-title">
-                CLASSIFICATION PROBABILITY
-            </h3>
-
-            <div id="predictions"></div>
-
-        </section>
-
-    </div>
-
-    <!-- INFORMATION CARDS -->
-
-    <div class="info-section">
-
-        <div class="info-card">
-            <div class="emoji">🌿</div>
-            <h3>Smart Detection</h3>
-            <p>AI analyzes the visual features of leaves to classify plant conditions.</p>
-        </div>
-
-        <div class="info-card">
-            <div class="emoji">⚡</div>
-            <h3>Real-Time Analysis</h3>
-            <p>Get continuous predictions using your live camera feed.</p>
-        </div>
-
-        <div class="info-card">
-            <div class="emoji">🌍</div>
-            <h3>Smart Agriculture</h3>
-            <p>Technology designed to support better plant health monitoring.</p>
-        </div>
-
-    </div>
-
+</div>
 </main>
 
-<footer>
-    © 2026 LeafGuard AI | Smart Agriculture & Plant Health Monitoring
-</footer>
+<footer>LeafGuard AI | Smart Agriculture Technology 🌱</footer>
 
 <script>
 
-const MODEL_URL = "./";
-
-let model;
-let webcam;
-let running = false;
-
 async function start() {
 
-    document.getElementById("status").innerText =
-        "⏳ Loading your AI model...";
-
-    model = await tmImage.load(
-        MODEL_URL + "model.json",
-        MODEL_URL + "metadata.json"
+    // Automatically load model from the same folder
+    const model = await tmImage.load(
+        "./model.json",
+        "./metadata.json"
     );
 
-    webcam = new tmImage.Webcam(380, 380, true);
+    const webcam = new tmImage.Webcam(350,350,true);
 
     await webcam.setup();
     await webcam.play();
@@ -468,69 +182,56 @@ async function start() {
         .appendChild(webcam.canvas);
 
     document.getElementById("status").innerText =
-        "🟢 AI Model Active | Camera Connected";
+        "🟢 AI Model Connected Successfully";
 
-    running = true;
+    async function scan() {
 
-    window.requestAnimationFrame(loop);
-}
+        webcam.update();
 
-async function loop() {
+        const predictions =
+            await model.predict(webcam.canvas);
 
-    if (!running) return;
+        const best = predictions.reduce((a,b) =>
+            a.probability > b.probability ? a : b
+        );
 
-    webcam.update();
+        document.getElementById("result").innerText =
+            best.className;
 
-    const predictions = await model.predict(webcam.canvas);
+        let html = "";
 
-    let best = predictions.reduce((a, b) =>
-        a.probability > b.probability ? a : b
-    );
+        predictions.forEach(p => {
 
-    document.getElementById("result").innerText =
-        best.className;
+            const percent =
+                (p.probability * 100).toFixed(1);
 
-    let html = "";
-
-    predictions.forEach(p => {
-
-        let percentage =
-            (p.probability * 100).toFixed(1);
-
-        html += `
-            <div class="prediction-item">
-
+            html += `
+            <div class="prediction">
                 <div class="prediction-info">
                     <span>${p.className}</span>
-                    <span>${percentage}%</span>
+                    <b>${percent}%</b>
                 </div>
 
                 <div class="bar">
-                    <div class="bar-fill"
-                    style="width:${percentage}%">
-                    </div>
+                    <div class="fill"
+                    style="width:${percent}%"></div>
                 </div>
+            </div>`;
+        });
 
-            </div>
-        `;
+        document.getElementById("predictions").innerHTML =
+            html;
 
-    });
+        requestAnimationFrame(scan);
+    }
 
-    document.getElementById("predictions").innerHTML = html;
-
-    window.requestAnimationFrame(loop);
+    scan();
 }
 
 start().catch(error => {
-
     document.getElementById("status").innerText =
-        "❌ Model Error: " + error.message;
-
-    document.getElementById("result").innerText =
-        "Unable to load model";
-
+        "Model loading failed: " + error.message;
     console.error(error);
-
 });
 
 </script>
